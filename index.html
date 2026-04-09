@@ -1,0 +1,653 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quranic Verse Analyzer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');
+
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C878;
+    --gold-dim: #8B6914;
+    --teal: #2A7F7F;
+    --teal-light: #3DB8B8;
+    --emerald: #1A6B4A;
+    --bg-deep: #0A0C0F;
+    --bg-card: #111418;
+    --bg-panel: #161A1F;
+    --border: rgba(201,168,76,0.2);
+    --border-bright: rgba(201,168,76,0.5);
+    --text: #E8E0D0;
+    --text-dim: #9A9080;
+    --text-bright: #F5EDD8;
+    --ruby: #8B2020;
+    --indigo: #2D3A6B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Geometric background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(60deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px),
+      repeating-linear-gradient(-60deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(201,168,76,0.02) 40px, rgba(201,168,76,0.02) 41px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 40px 20px 30px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 20px auto 0;
+  }
+  .header-bismillah {
+    font-family: 'Amiri', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+  }
+  .header-title {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dim));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .header-sub {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* CORNER ORNAMENTS */
+  .ornament {
+    position: absolute;
+    font-size: 2.5rem;
+    color: var(--gold-dim);
+    opacity: 0.4;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .ornament-tl { top: 10px; left: 10px; }
+  .ornament-tr { top: 10px; right: 10px; transform: scaleX(-1); }
+
+  /* INPUT SECTION */
+  .input-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .input-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .input-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .input-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .verse-input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: var(--text-bright);
+    font-family: 'Lora', serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  .verse-input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,168,76,0.1); }
+  .verse-input::placeholder { color: var(--text-dim); }
+
+  .analyze-btn {
+    background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+    border: none;
+    border-radius: 8px;
+    padding: 14px 32px;
+    color: var(--bg-deep);
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .analyze-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .example-pills {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;
+  }
+  .pill {
+    background: rgba(201,168,76,0.07);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.78rem;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Amiri', serif;
+  }
+  .pill:hover { background: rgba(201,168,76,0.15); border-color: var(--gold); }
+
+  /* TABS */
+  .tabs-wrapper {
+    display: none;
+  }
+  .tabs-wrapper.visible { display: block; }
+  .tabs-scroll {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .tab-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    color: var(--text-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--gold); border-color: var(--border-bright); }
+  .tab-btn.active {
+    background: rgba(201,168,76,0.12);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* CONTENT PANELS */
+  .panel { display: none; animation: fadeIn 0.4s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* CARDS */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-accent { border-left: 3px solid var(--gold); }
+  .card-teal { border-left: 3px solid var(--teal-light); }
+  .card-emerald { border-left: 3px solid #4CAF80; }
+  .card-ruby { border-left: 3px solid #E05555; }
+  .card-indigo { border-left: 3px solid #7B8FD4; }
+
+  .card-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 1rem; }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 1px;
+  }
+
+  /* ARABIC DISPLAY */
+  .arabic-verse {
+    font-family: 'Amiri', serif;
+    font-size: 2.4rem;
+    color: var(--gold-light);
+    text-align: center;
+    line-height: 2;
+    padding: 30px 20px;
+    direction: rtl;
+    background: linear-gradient(135deg, rgba(201,168,76,0.05), transparent);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  /* TABLES */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+  }
+  .data-table th {
+    background: rgba(201,168,76,0.12);
+    color: var(--gold);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-bright);
+  }
+  .data-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(201,168,76,0.04); }
+  .arabic-cell { font-family: 'Amiri', serif; font-size: 1.3rem; color: var(--gold-light); direction: rtl; }
+
+  /* STORY BOXES */
+  .story-box {
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .story-header {
+    padding: 14px 20px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .story-header.gold { background: rgba(201,168,76,0.2); color: var(--gold-light); }
+  .story-header.teal { background: rgba(42,127,127,0.3); color: var(--teal-light); }
+  .story-header.emerald { background: rgba(26,107,74,0.3); color: #5BD699; }
+  .story-header.ruby { background: rgba(139,32,32,0.3); color: #FF8080; }
+  .story-header.indigo { background: rgba(45,58,107,0.3); color: #A0B0F0; }
+  .story-body {
+    padding: 18px 20px;
+    background: var(--bg-panel);
+    font-size: 0.9rem;
+    line-height: 1.85;
+    color: var(--text);
+  }
+
+  /* Q&A */
+  .qa-item { margin-bottom: 14px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .qa-q {
+    background: rgba(201,168,76,0.1);
+    padding: 12px 18px;
+    color: var(--gold-light);
+    font-weight: 500;
+    font-size: 0.9rem;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .qa-q::before { content: 'Q'; font-family: 'Cinzel', serif; font-size: 0.75rem; background: var(--gold); color: var(--bg-deep); border-radius: 4px; padding: 1px 6px; margin-top: 2px; flex-shrink: 0; }
+  .qa-a {
+    background: var(--bg-panel);
+    padding: 12px 18px;
+    color: var(--text);
+    font-size: 0.88rem;
+    line-height: 1.8;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .qa-a::before { content: 'A'; font-family: 'Cinzel', serif; font-size: 0.75rem; background: var(--teal); color: white; border-radius: 4px; padding: 1px 6px; margin-top: 2px; flex-shrink: 0; }
+
+  /* ACTIVITY */
+  .activity-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .activity-header {
+    background: rgba(26,107,74,0.25);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .activity-num {
+    background: var(--emerald);
+    color: white;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .activity-title { font-family: 'Cinzel', serif; font-size: 0.85rem; color: #5BD699; letter-spacing: 0.5px; flex: 1; }
+  .activity-meta { display: flex; gap: 10px; }
+  .meta-tag {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 0.72rem;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .activity-body { padding: 18px 20px; background: var(--bg-panel); font-size: 0.88rem; line-height: 1.85; color: var(--text); }
+
+  /* DRIVING POINT */
+  .driving-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    display: flex;
+  }
+  .driving-num {
+    background: linear-gradient(180deg, var(--gold-dim), rgba(139,105,20,0.5));
+    width: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+  .driving-content { padding: 16px 20px; background: var(--bg-panel); flex: 1; }
+  .driving-title { font-family: 'Cinzel', serif; font-size: 0.88rem; color: var(--gold); margin-bottom: 6px; }
+  .driving-text { font-size: 0.88rem; line-height: 1.75; color: var(--text); }
+
+  /* QUOTE */
+  .hadith-box {
+    border-left: 3px solid var(--gold);
+    padding: 16px 20px;
+    background: rgba(201,168,76,0.05);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 14px;
+    font-style: italic;
+    color: var(--text-bright);
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+  .hadith-source { font-size: 0.78rem; color: var(--gold); margin-top: 6px; font-style: normal; font-family: 'Cinzel', serif; letter-spacing: 1px; }
+
+  /* MEMORY / RETENTION */
+  .memory-card {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .memory-header {
+    background: rgba(45,58,107,0.4);
+    padding: 12px 18px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    color: #A0B0F0;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .memory-body { padding: 16px 18px; background: var(--bg-panel); font-size: 0.88rem; line-height: 1.8; color: var(--text); }
+
+  /* LOADER */
+  .loading-area {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .loading-area.visible { display: block; }
+  .loader-ring {
+    width: 60px; height: 60px;
+    border: 2px solid var(--border);
+    border-top: 2px solid var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { color: var(--gold); font-family: 'Cinzel', serif; font-size: 0.85rem; letter-spacing: 2px; }
+  .stream-preview {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+    max-height: 200px;
+    overflow-y: auto;
+    text-align: left;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+  /* WELCOME */
+  .welcome {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+  }
+  .welcome-icon { font-size: 4rem; margin-bottom: 20px; }
+  .welcome-text { font-family: 'Cinzel', serif; font-size: 1rem; letter-spacing: 1px; color: var(--gold-dim); }
+
+  /* TAGS */
+  .info-tag {
+    display: inline-block;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 0.78rem;
+    color: var(--gold);
+    margin: 3px;
+  }
+
+  /* PROSE */
+  .prose { font-size: 0.9rem; line-height: 1.9; color: var(--text); margin-bottom: 14px; }
+  .prose-gold { color: var(--gold-light); font-style: italic; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .header-title { font-size: 1.3rem; }
+    .arabic-verse { font-size: 1.8rem; }
+    .analyze-btn { width: 100%; }
+    .input-row { flex-direction: column; }
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <span class="ornament ornament-tl">❖</span>
+    <span class="ornament ornament-tr">❖</span>
+    <div class="header-bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+    <div class="header-title">Quranic Verse Scholar</div>
+    <div class="header-sub">Deep Tafsir · Tadabbur · Stories · Teaching Tools</div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-section">
+    <label class="input-label">📖 Enter Verse(s) — Surah:Ayah or Full Text</label>
+    <div class="input-row">
+      <input class="verse-input" id="verseInput" placeholder="e.g. 2:255  or  3:103  or  Al-Baqarah verse 77  or paste Arabic..." />
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyzeVerse()">✦ Analyze</button>
+    </div>
+    <div class="example-pills">
+      <span style="font-size:0.75rem;color:var(--text-dim);margin-right:4px;">Examples:</span>
+      <span class="pill" onclick="setExample('2:255')">Ayat Al-Kursi 2:255</span>
+      <span class="pill" onclick="setExample('2:77')">Al-Baqarah 2:77</span>
+      <span class="pill" onclick="setExample('67:1-2')">Al-Mulk 67:1-2</span>
+      <span class="pill" onclick="setExample('3:190-191')">Ali Imran 3:190-191</span>
+      <span class="pill" onclick="setExample('94:1-8')">Al-Sharh 94:1-8</span>
+      <span class="pill" onclick="setExample('103:1-3')">Al-Asr 103:1-3</span>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-area" id="loadingArea">
+    <div class="loader-ring"></div>
+    <div class="loader-text" id="loaderText">ILLUMINATING THE VERSES...</div>
+    <div class="stream-preview" id="streamPreview"></div>
+  </div>
+
+  <!-- WELCOME -->
+  <div class="welcome" id="welcomeArea">
+    <div class="welcome-icon">🕌</div>
+    <div class="welcome-text">Enter any Quranic verse to receive<br>a complete scholarly analysis</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-wrapper" id="tabsWrapper">
+    <div class="tabs-scroll" id="tabsScroll"></div>
+    <div id="panelsContainer"></div>
+  </div>
+
+</div>
+
+<script>
+const TABS_CONFIG = [
+  { id: 'identity',    label: '📍 Identity',         icon: '📍' },
+  { id: 'text',        label: '📖 Text & Translation', icon: '📖' },
+  { id: 'wordbyword',  label: '🔤 Word Analysis',     icon: '🔤' },
+  { id: 'grammar',     label: '⚙️ Grammar',           icon: '⚙️' },
+  { id: 'context',     label: '📜 Context',           icon: '📜' },
+  { id: 'theology',    label: '☪️ Theology',          icon: '☪️' },
+  { id: 'tafsir',      label: '📚 Tafsir',            icon: '📚' },
+  { id: 'prophets',    label: '🌟 Prophets',          icon: '🌟' },
+  { id: 'awliya',      label: '🌙 Awliya',            icon: '🌙' },
+  { id: 'modern',      label: '🌍 Modern World',      icon: '🌍' },
+  { id: 'tadabbur',    label: '🧠 Tadabbur',          icon: '🧠' },
+  { id: 'qa',          label: '❓ Q&A',               icon: '❓' },
+  { id: 'network',     label: '🔗 Connected',         icon: '🔗' },
+  { id: 'hadith',      label: '📿 Hadith',            icon: '📿' },
+  { id: 'activities',  label: '🎯 Activities',        icon: '🎯' },
+  { id: 'memory',      label: '🧩 Memory Techniques', icon: '🧩' },
+  { id: 'driving',     label: '⚡ Live by Quran',     icon: '⚡' },
+  { id: 'practical',   label: '✅ Practical',         icon: '✅' },
+];
+
+let currentData = null;
+
+function setExample(v) {
+  document.getElementById('verseInput').value = v;
+}
+
+function setLoader(msg) {
+  document.getElementById('loaderText').textContent = msg;
+}
+
+// Helper fetch function with exponential backoff for API integration
+async function fetchWithRetry(url, options, retries = 5) {
+  const delays = [1000, 2000, 4000, 8000, 16000];
+  for (let i = 0; i < retries; i++) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      return await response.json();
+    } catch (e) {
+      if (i === retries - 1) throw e;
+      await new Promise(res => setTimeout(res, delays[i]));
+    }
+  }
+}
+
+async function analyzeVerse() {
+  const input = document.getElementById('verseInput').value.trim();
+  if (!input) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('welcomeArea').style.display = 'none';
+  document.getElementById('tabsWrapper').classList.remove('visible');
+  document.getElementById('loadingArea').classList.add('visible');
+  document.getElementById('streamPreview').textContent = '';
+  setLoader('ILLUMINATING THE VERSES...');
+
+  const promptText = buildPrompt(input);
+  
+  // Platform injected empty string variable that will securely resolve to actual key behind the scenes
+  const apiKey = ""; 
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+    const payload = {
+      contents: [{ parts: [{ text: promptText }] }],
+      generationConfig: { 
+     
